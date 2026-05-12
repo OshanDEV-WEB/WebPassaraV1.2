@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rain Watch Pro — Smart Rainfall Intelligence</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          syne: ['Syne', 'sans-serif'],
+          dm: ['DM Sans', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+        },
+        colors: {
+          sky: { DEFAULT: '#0ea5e9', mid: '#38bdf8', dim: 'rgba(14,165,233,0.10)', glow: 'rgba(14,165,233,0.25)' },
+          indigo: { DEFAULT: '#6366f1' },
+          emerald: { DEFAULT: '#059669' },
+          amber: { DEFAULT: '#d97706' },
+          rose: { DEFAULT: '#dc2626' },
+          violet: { DEFAULT: '#7c3aed' },
+        },
+        animation: {
+          'gradient-shift': 'gradientShift 6s ease-in-out infinite',
+          'breathe': 'breathe 4s ease-in-out infinite',
+          'float': 'float 7s ease-in-out infinite',
+          'pulse-dot': 'pulseDot 2s ease-in-out infinite',
+          'shimmer': 'shimmer 5s ease-in-out infinite',
+          'spin-slow': 'spin 1.2s linear infinite',
+          'wa-pulse': 'waPulse 3s ease-in-out infinite',
+          'crit-flash': 'critFlash 1.6s ease-in-out infinite',
+          'bar-pulse': 'barPulse 2.2s ease-in-out infinite alternate',
+          'nav-slide': 'navSlide 0.6s cubic-bezier(0.23,1,0.32,1) both',
+          'slide-left': 'slideInLeft 0.85s cubic-bezier(0.23,1,0.32,1) both',
+          'slide-right': 'slideInRight 0.85s cubic-bezier(0.23,1,0.32,1) 0.15s both',
+          'border-glow': 'borderGlow 4s ease-in-out infinite',
+          'count-up': 'countUp 0.6s cubic-bezier(0.23,1,0.32,1) both',
+        },
+        keyframes: {
+          gradientShift: { '0%,100%': { backgroundPosition: '0% 50%' }, '50%': { backgroundPosition: '100% 50%' } },
+          breathe: { '0%,100%': { transform: 'scale(1)' }, '50%': { transform: 'scale(1.04)' } },
+          float: { '0%,100%': { transform: 'translateY(0) rotate(0deg)' }, '33%': { transform: 'translateY(-10px) rotate(0.4deg)' }, '66%': { transform: 'translateY(-5px) rotate(-0.3deg)' } },
+          pulseDot: { '0%,100%': { boxShadow: '0 0 0 0 rgba(5,150,105,0.5)' }, '50%': { boxShadow: '0 0 0 8px rgba(5,150,105,0)' } },
+          shimmer: { '0%': { transform: 'translateX(-100%) skewX(-12deg)' }, '100%': { transform: 'translateX(220%) skewX(-12deg)' } },
+          waPulse: { '0%,100%': { boxShadow: '0 8px 32px rgba(37,211,102,0.4)' }, '50%': { boxShadow: '0 8px 52px rgba(37,211,102,0.75),0 0 0 10px rgba(37,211,102,0.07)' } },
+          critFlash: { '0%,100%': { opacity: '1', boxShadow: '0 0 0 0 rgba(220,38,38,0.3)' }, '50%': { opacity: '0.65', boxShadow: '0 0 0 5px rgba(220,38,38,0)' } },
+          barPulse: { '0%': { opacity: '0.45', transform: 'scaleY(0.95)' }, '100%': { opacity: '1', transform: 'scaleY(1)' } },
+          navSlide: { from: { opacity: '0', transform: 'translateY(-100%)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+          slideInLeft: { from: { opacity: '0', transform: 'translateX(-40px)' }, to: { opacity: '1', transform: 'translateX(0)' } },
+          slideInRight: { from: { opacity: '0', transform: 'translateX(40px)' }, to: { opacity: '1', transform: 'translateX(0)' } },
+          borderGlow: { '0%,100%': { borderColor: 'rgba(14,165,233,0.14)' }, '50%': { borderColor: 'rgba(14,165,233,0.38)', boxShadow: '0 0 18px rgba(14,165,233,0.25)' } },
+          countUp: { from: { opacity: '0', transform: 'translateY(12px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+          ripple: { '0%': { transform: 'scale(0)', opacity: '0.55' }, '100%': { transform: 'scale(1)', opacity: '0' } },
+        },
+        backgroundSize: { '200': '200% 200%' },
+      }
+    }
+  }
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #f0f7ff;
+    color: #0f172a;
+    overflow-x: hidden;
+    position: relative;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 0%, rgba(14,165,233,0.12) 0%, transparent 55%),
+      radial-gradient(ellipse 60% 50% at 90% 100%, rgba(99,102,241,0.09) 0%, transparent 55%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: radial-gradient(circle, rgba(14,165,233,0.18) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none; z-index: 0; opacity: 0.35;
+  }
+
+  /* Glass card */
+  .glass {
+    background: rgba(255,255,255,0.78);
+    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    border: 1px solid rgba(14,165,233,0.14);
+    box-shadow: 0 4px 24px rgba(14,165,233,0.10), inset 0 1px 0 rgba(255,255,255,0.9);
+    position: relative; overflow: hidden;
+  }
+  .glass::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1.5px;
+    background: linear-gradient(90deg, transparent, rgba(14,165,233,0.6), rgba(99,102,241,0.4), transparent);
+    animation: shimmer 5s ease-in-out infinite;
+    pointer-events: none; z-index: 1;
+  }
+  .glass::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.07) 0%, transparent 55%);
+    pointer-events: none; border-radius: inherit; z-index: 0;
+  }
+
+  /* Shimmer keyframe */
+  @keyframes shimmer {
+    0% { transform: translateX(-100%) skewX(-12deg); }
+    100% { transform: translateX(220%) skewX(-12deg); }
+  }
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  @keyframes float {
+    0%,100% { transform: translateY(0) rotate(0deg); }
+    33% { transform: translateY(-10px) rotate(0.4deg); }
+    66% { transform: translateY(-5px) rotate(-0.3deg); }
+  }
+  @keyframes pulseDot {
+    0%,100% { box-shadow: 0 0 0 0 rgba(5,150,105,0.5); }
+    50% { box-shadow: 0 0 0 8px rgba(5,150,105,0); }
+  }
+  @keyframes gradientShift {
+    0%,100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  @keyframes waPulse {
+    0%,100% { box-shadow: 0 8px 32px rgba(37,211,102,0.4); }
+    50% { box-shadow: 0 8px 52px rgba(37,211,102,0.75),0 0 0 10px rgba(37,211,102,0.07); }
+  }
+  @keyframes critFlash {
+    0%,100% { opacity:1; box-shadow:0 0 0 0 rgba(220,38,38,0.3); }
+    50% { opacity:0.65; box-shadow:0 0 0 5px rgba(220,38,38,0); }
+  }
+  @keyframes barPulse {
+    0% { opacity:.45; transform:scaleY(.95); }
+    100% { opacity:1; transform:scaleY(1); }
+  }
+  @keyframes navSlide {
+    from { opacity:0; transform:translateY(-100%); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  @keyframes slideInLeft {
+    from { opacity:0; transform:translateX(-40px); }
+    to { opacity:1; transform:translateX(0); }
+  }
+  @keyframes slideInRight {
+    from { opacity:0; transform:translateX(40px); }
+    to { opacity:1; transform:translateX(0); }
+  }
+  @keyframes borderGlow {
+    0%,100% { border-color:rgba(14,165,233,.14); }
+    50% { border-color:rgba(14,165,233,.38); box-shadow:0 0 18px rgba(14,165,233,.25); }
+  }
+  @keyframes countUp {
+    from { opacity:0; transform:translateY(12px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  @keyframes spin { from{transform:rotate(0);} to{transform:rotate(360deg);} }
+  @keyframes ripple {
+    0% { transform:scale(0); opacity:.55; }
+    100% { transform:scale(1); opacity:0; }
+  }
+
+  /* Scroll reveal */
+  .reveal { opacity:0; transform:translateY(36px) scale(.98); transition:opacity .75s cubic-bezier(.23,1,.32,1),transform .75s cubic-bezier(.23,1,.32,1); }
+  .reveal.visible { opacity:1; transform:translateY(0) scale(1); }
+  .reveal-left { opacity:0; transform:translateX(-36px); transition:opacity .75s cubic-bezier(.23,1,.32,1),transform .75s cubic-bezier(.23,1,.32,1); }
+  .reveal-left.visible { opacity:1; transform:translateX(0); }
+  .reveal-right { opacity:0; transform:translateX(36px); transition:opacity .75s cubic-bezier(.23,1,.32,1),transform .75s cubic-bezier(.23,1,.32,1); }
+  .reveal-right.visible { opacity:1; transform:translateX(0); }
+
+  /* Btn shimmer */
+  .btn-shimmer { position:relative; overflow:hidden; }
+  .btn-shimmer::after {
+    content:'';
+    position:absolute; inset:0;
+    background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);
+    transform:translateX(-120%);
+    transition:transform .6s cubic-bezier(.23,1,.32,1);
+  }
+  .btn-shimmer:hover::after { transform:translateX(120%); }
+
+  /* Live card float + border glow */
+  .live-card {
+    border-radius:1.5rem;
+    animation:float 7s ease-in-out infinite, borderGlow 4s ease-in-out infinite;
+    box-shadow:0 20px 60px rgba(14,165,233,.15),0 4px 24px rgba(0,0,0,.06)!important;
+  }
+
+  /* Steps line */
+  .steps-row::before {
+    content:'';
+    position:absolute; top:2rem; left:68px; right:68px; height:2px;
+    background:linear-gradient(90deg,rgba(14,165,233,.1),rgba(14,165,233,.38),rgba(14,165,233,.1));
+  }
+
+  /* Spin icon */
+  .spin-icon { animation:spin 1.2s linear infinite; display:inline-block; }
+
+  /* CTA dots */
+  .cta-dots::before {
+    content:'';
+    position:absolute; inset:0;
+    background-image:radial-gradient(circle,rgba(255,255,255,.08) 1px,transparent 1px);
+    background-size:28px 28px;
+    pointer-events:none;
+  }
+
+  /* WhatsApp button */
+  .wa-btn { animation: waPulse 3s ease-in-out infinite; }
+  .wa-tooltip { opacity:0; transform:translateX(12px); transition:all .3s cubic-bezier(.23,1,.32,1); pointer-events:none; }
+  .wa-float:hover .wa-tooltip { opacity:1; transform:translateX(0); }
+
+  /* Gradient text */
+  .grad-text {
+    background:linear-gradient(135deg,#0ea5e9,#6366f1);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+
+  /* Nav gradient CTA */
+  .nav-cta-btn {
+    background:linear-gradient(135deg,#0ea5e9,#6366f1,#0ea5e9);
+    background-size:200% 200%;
+    animation:gradientShift 4s ease-in-out infinite;
+  }
+
+  /* Stats band */
+  .stats-grad {
+    background:linear-gradient(135deg,#0ea5e9,#6366f1,#0ea5e9);
+    background-size:200% 200%;
+    animation:gradientShift 6s ease-in-out infinite;
+  }
+
+  /* Logo icon */
+  .logo-icon {
+    background:linear-gradient(135deg,#0ea5e9,#6366f1);
+    animation:breathe 4s ease-in-out infinite;
+    box-shadow:0 4px 16px rgba(14,165,233,.25);
+  }
+
+  /* Feat bar */
+  .feat-bar { transform-origin:bottom; }
+
+  /* Section tag line */
+  .section-tag::before {
+    content:'';
+    width:20px; height:2px;
+    background:#0ea5e9;
+    border-radius:2px;
+    display:inline-block;
+    flex-shrink:0;
+  }
+
+  /* Panel label line */
+  .panel-label::before {
+    content:'';
+    width:10px; height:1.5px;
+    background:#0ea5e9;
+    border-radius:2px;
+    display:inline-block;
+    flex-shrink:0;
+  }
+</style>
+</head>
+<body class="relative z-0">
+
+<!-- NAV -->
+<nav class="sticky top-0 z-50 border-b border-sky-200/30" style="background:rgba(240,247,255,0.90);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 2px 16px rgba(14,165,233,0.07);animation:navSlide .6s cubic-bezier(.23,1,.32,1) both;">
+  <div class="max-w-[1200px] mx-auto px-7 h-[68px] flex items-center justify-between">
+    <a href="#" class="flex items-center gap-3 no-underline">
+      <div class="logo-icon w-[42px] h-[42px] rounded-[13px] flex items-center justify-center text-[19px]">🌧️</div>
+      <span class="font-syne font-extrabold text-[17px] tracking-tight text-gray-900">Rain<span class="text-sky-500">Watch</span> Pro</span>
+    </a>
+    <ul class="flex items-center gap-1 list-none">
+      <li><a href="#features" class="text-slate-500 text-sm font-medium px-3.5 py-2 rounded-[10px] hover:text-sky-500 hover:bg-sky-50/70 transition-all duration-200 no-underline">Features</a></li>
+      <li><a href="#how" class="text-slate-500 text-sm font-medium px-3.5 py-2 rounded-[10px] hover:text-sky-500 hover:bg-sky-50/70 transition-all duration-200 no-underline">How It Works</a></li>
+      <li><a href="#preview" class="text-slate-500 text-sm font-medium px-3.5 py-2 rounded-[10px] hover:text-sky-500 hover:bg-sky-50/70 transition-all duration-200 no-underline">Dashboard</a></li>
+      <li>
+        <a href="dashboard1.4.html" class="nav-cta-btn text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow-md no-underline transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-sky-300/50 btn-shimmer">
+          Open Dashboard →
+        </a>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="relative z-10 pt-0">
+  <div class="max-w-[1200px] mx-auto px-7 min-h-screen flex items-center gap-16 py-20 flex-wrap lg:flex-nowrap">
+    <!-- Left -->
+    <div class="flex-1 min-w-[300px]" style="animation:slideInLeft .85s cubic-bezier(.23,1,.32,1) both;">
+      <!-- Badge -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-7 border text-xs font-bold tracking-[1.5px] uppercase" style="background:rgba(5,150,105,0.1);border-color:rgba(5,150,105,0.25);color:#059669;">
+        <span class="w-[7px] h-[7px] rounded-full bg-emerald-600 flex-shrink-0" style="animation:pulseDot 2s ease-in-out infinite;"></span>
+        Live Monitoring Active
+      </div>
+      <h1 class="font-syne font-extrabold leading-[1.06] tracking-[-2px] text-gray-900 mb-6" style="font-size:clamp(42px,5.5vw,68px);">
+        <span class="block">Smart Rainfall</span>
+        <span class="block grad-text">Intelligence</span>
+        <span class="block">for Passara DS</span>
+      </h1>
+      <p class="text-[17px] leading-[1.75] text-slate-500 max-w-[460px] mb-10 font-normal">
+        Track, analyze, and respond to critical rainfall events across 40+ monitoring stations — real-time, all in one powerful dashboard.
+      </p>
+      <div class="flex gap-3.5 flex-wrap">
+        <a href="index.html" class="btn-shimmer inline-flex items-center gap-2 px-7 py-3.5 rounded-[14px] font-syne font-bold text-sm text-white transition-all duration-300 cursor-pointer border-0" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);box-shadow:0 6px 24px rgba(14,165,233,0.35);" onmouseover="this.style.transform='translateY(-4px) scale(1.02)';this.style.boxShadow='0 14px 40px rgba(14,165,233,0.4)'" onmouseout="this.style.transform='';this.style.boxShadow='0 6px 24px rgba(14,165,233,0.35)'">🚀 Open Dashboard</a>
+        <a href="#features" class="btn-shimmer inline-flex items-center gap-2 px-7 py-3.5 rounded-[14px] font-syne font-bold text-sm text-gray-900 transition-all duration-300 cursor-pointer border no-underline" style="background:rgba(255,255,255,0.95);border-color:rgba(14,165,233,0.38);box-shadow:0 2px 12px rgba(14,165,233,0.10);" onmouseover="this.style.background='rgba(14,165,233,0.06)';this.style.color='#0ea5e9';this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 24px rgba(14,165,233,0.25)'" onmouseout="this.style.background='rgba(255,255,255,0.95)';this.style.color='#0f172a';this.style.transform='';this.style.boxShadow='0 2px 12px rgba(14,165,233,0.10)'">Explore Features →</a>
+      </div>
+    </div>
+
+    <!-- Live Card -->
+    <div class="flex-1 min-w-[300px]" style="animation:slideInRight .85s cubic-bezier(.23,1,.32,1) .15s both;">
+      <div class="live-card glass rounded-[1.5rem]">
+        <!-- Header -->
+        <div class="px-5 py-4 border-b border-sky-200/30 flex items-center justify-between rounded-t-[1.5rem]" style="background:rgba(255,255,255,0.97);">
+          <span class="font-syne font-extrabold text-sm tracking-wide text-gray-900">🌧️ Rain<span class="text-sky-500">Watch</span> Pro</span>
+          <div class="flex gap-1.5">
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest font-mono border" style="color:#059669;background:rgba(5,150,105,0.08);border-color:rgba(5,150,105,0.3);">LIVE</span>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono border border-sky-200/50 text-slate-400" id="heroTime">—</span>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono border border-sky-200/50 text-slate-400">v1.2</span>
+          </div>
+        </div>
+        <!-- Body -->
+        <div class="px-5 py-4 rounded-b-[1.5rem]" style="background:rgba(255,255,255,0.82);">
+          <!-- Stats grid -->
+          <div class="grid grid-cols-2 gap-2.5 mb-3">
+            <div class="p-3 rounded-[13px] bg-[#f0f7ff] border border-sky-200/30">
+              <div class="text-[9px] uppercase tracking-[2px] text-slate-400 font-bold mb-1.5">Current Rain</div>
+              <div id="hCurrent" class="font-syne font-extrabold text-[21px] tracking-tight leading-none text-sky-500">—</div>
+            </div>
+            <div class="p-3 rounded-[13px] bg-[#f0f7ff] border border-sky-200/30">
+              <div class="text-[9px] uppercase tracking-[2px] text-slate-400 font-bold mb-1.5">Risk Level</div>
+              <div id="hRisk" class="font-syne font-extrabold text-[21px] tracking-tight leading-none text-emerald-600">SAFE</div>
+            </div>
+            <div class="p-3 rounded-[13px] bg-[#f0f7ff] border border-sky-200/30">
+              <div class="text-[9px] uppercase tracking-[2px] text-slate-400 font-bold mb-1.5">Records</div>
+              <div id="hRecords" class="font-syne font-extrabold text-[21px] tracking-tight leading-none text-violet-600">—</div>
+            </div>
+            <div class="p-3 rounded-[13px] bg-[#f0f7ff] border border-sky-200/30">
+              <div class="text-[9px] uppercase tracking-[2px] text-slate-400 font-bold mb-1.5">Total Rain</div>
+              <div id="hTotal" class="font-syne font-extrabold text-[21px] tracking-tight leading-none text-amber-600">—</div>
+            </div>
+          </div>
+          <!-- Mini chart -->
+          <div class="h-[60px] rounded-[10px] overflow-hidden bg-[#f0f7ff] border border-sky-200/30 mb-3">
+            <svg id="heroChartSvg" viewBox="0 0 300 60" preserveAspectRatio="none" class="w-full h-full">
+              <defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.22"/><stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/></linearGradient></defs>
+              <path id="heroFill" fill="url(#hg)"/><path id="heroLine" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <!-- Rows -->
+          <div class="flex flex-col gap-1.5" id="heroRows">
+            <div class="flex items-center justify-center text-slate-400 text-xs p-2 rounded-[11px] bg-[#f0f7ff] border border-sky-200/30" id="loadingRow">⏳ Loading live data...</div>
+          </div>
+          <!-- Footer -->
+          <div class="flex items-center gap-1.5 text-[10px] text-slate-400 mt-2.5 pt-2.5 border-t border-sky-200/30 font-mono">
+            <span id="refreshIcon">↻</span>
+            <span id="refreshStatus">Connecting...</span>
+            <span class="ml-auto">Every 10s</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAND -->
+<div class="stats-grad relative z-10 py-12 px-7 reveal">
+  <div class="max-w-[1200px] mx-auto grid grid-cols-2 lg:grid-cols-4">
+    <div class="text-center px-5 border-r border-white/20 text-white transition-transform duration-300 hover:scale-105 py-2 lg:border-b-0 border-b border-white/15">
+      <div class="band-num font-syne font-extrabold text-5xl tracking-[-2px] leading-none mb-2">40+</div>
+      <div class="text-[12px] tracking-[2px] uppercase opacity-75 font-semibold">Monitoring Stations</div>
+    </div>
+    <div class="text-center px-5 text-white transition-transform duration-300 hover:scale-105 py-2 lg:border-r lg:border-white/20 border-b border-white/15">
+      <div class="band-num font-syne font-extrabold text-5xl tracking-[-2px] leading-none mb-2">10s</div>
+      <div class="text-[12px] tracking-[2px] uppercase opacity-75 font-semibold">Data Refresh Rate</div>
+    </div>
+    <div class="text-center px-5 border-r border-white/20 text-white transition-transform duration-300 hover:scale-105 py-2">
+      <div class="band-num font-syne font-extrabold text-5xl tracking-[-2px] leading-none mb-2">3</div>
+      <div class="text-[12px] tracking-[2px] uppercase opacity-75 font-semibold">Risk Level Tiers</div>
+    </div>
+    <div class="text-center px-5 text-white transition-transform duration-300 hover:scale-105 py-2">
+      <div class="band-num font-syne font-extrabold text-5xl tracking-[-2px] leading-none mb-2">24/7</div>
+      <div class="text-[12px] tracking-[2px] uppercase opacity-75 font-semibold">Live Monitoring</div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features" class="relative z-10 py-24">
+  <div class="max-w-[1200px] mx-auto px-7">
+    <div class="section-tag inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[3px] uppercase text-sky-500 mb-4 reveal">Features</div>
+    <h2 class="font-syne font-extrabold tracking-[-1.5px] text-gray-900 leading-[1.05] mb-4 reveal" style="font-size:clamp(36px,5vw,56px);">Built for <span class="grad-text">serious</span><br>rainfall ops</h2>
+    <p class="text-base text-slate-500 leading-[1.75] max-w-[520px] mb-14 reveal">Every feature designed for real monitoring needs — fast, clear, and actionable when it matters most.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Card 1 – large -->
+      <div class="glass rounded-[22px] p-7 transition-all duration-400 hover:-translate-y-2 hover:scale-[1.01] hover:shadow-[0_28px_64px_rgba(14,165,233,0.22)] lg:col-span-2 reveal">
+        <div class="w-[50px] h-[50px] rounded-[15px] flex items-center justify-center text-[22px] mb-5 bg-sky-100/60">📡</div>
+        <div class="font-syne font-bold text-[17px] text-gray-900 mb-2.5">Real-Time Live Monitoring</div>
+        <div class="text-sm text-slate-500 leading-[1.7]">Auto data polling every 10s from Google Sheets. 40+ stations across the Passara region, all updating instantly.</div>
+        <!-- Station bars -->
+        <div class="mt-5 flex flex-col gap-1.5" id="featStations">
+          <div class="flex items-center gap-2 text-xs">
+            <div class="w-[7px] h-[7px] rounded-full flex-shrink-0 bg-sky-400"></div>
+            <span class="flex-1 font-medium text-gray-800">Madugasthalawa North</span>
+            <div class="flex-[2] h-[5px] rounded-[3px] bg-sky-100/70 overflow-hidden"><div class="h-full rounded-[3px] w-[50%] transition-all duration-700" style="background:linear-gradient(90deg,#0ea5e9,#6366f1);"></div></div>
+            <span class="font-mono text-[11px] text-sky-500 font-bold min-w-[36px] text-right">—</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <div class="w-[7px] h-[7px] rounded-full flex-shrink-0 bg-violet-400"></div>
+            <span class="flex-1 font-medium text-gray-800">Kahataruppa</span>
+            <div class="flex-[2] h-[5px] rounded-[3px] bg-sky-100/70 overflow-hidden"><div class="h-full rounded-[3px] w-[30%] transition-all duration-700" style="background:linear-gradient(90deg,#a78bfa,#0ea5e9);"></div></div>
+            <span class="font-mono text-[11px] text-sky-500 font-bold min-w-[36px] text-right">—</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <div class="w-[7px] h-[7px] rounded-full flex-shrink-0 bg-emerald-500"></div>
+            <span class="flex-1 font-medium text-gray-800">Meeriyabedda</span>
+            <div class="flex-[2] h-[5px] rounded-[3px] bg-sky-100/70 overflow-hidden"><div class="h-full rounded-[3px] w-[20%] transition-all duration-700" style="background:linear-gradient(90deg,#059669,#0ea5e9);"></div></div>
+            <span class="font-mono text-[11px] text-sky-500 font-bold min-w-[36px] text-right">—</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <div class="w-[7px] h-[7px] rounded-full flex-shrink-0 bg-amber-400"></div>
+            <span class="flex-1 font-medium text-gray-800">Demodara</span>
+            <div class="flex-[2] h-[5px] rounded-[3px] bg-sky-100/70 overflow-hidden"><div class="h-full rounded-[3px] w-[65%] transition-all duration-700" style="background:linear-gradient(90deg,#d97706,#dc2626);"></div></div>
+            <span class="font-mono text-[11px] text-sky-500 font-bold min-w-[36px] text-right">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="glass rounded-[22px] p-7 transition-all duration-400 hover:-translate-y-2 hover:scale-[1.01] hover:shadow-[0_28px_64px_rgba(14,165,233,0.22)] reveal">
+        <div class="w-[50px] h-[50px] rounded-[15px] flex items-center justify-center text-[22px] mb-5 bg-rose-100/60">⚠️</div>
+        <div class="font-syne font-bold text-[17px] text-gray-900 mb-2.5">3-Tier Risk Assessment</div>
+        <div class="text-sm text-slate-500 leading-[1.7]">Every reading instantly classified — Safe (&lt;50mm), Warning (50–100mm), Critical (&gt;100mm) with audio alerts.</div>
+        <div class="flex gap-2 flex-wrap mt-5">
+          <span class="px-3 py-1.5 rounded-full text-xs font-bold tracking-wide font-syne border" style="background:rgba(5,150,105,0.1);color:#059669;border-color:rgba(5,150,105,0.25);">✓ SAFE</span>
+          <span class="px-3 py-1.5 rounded-full text-xs font-bold tracking-wide font-syne border" style="background:rgba(217,119,6,0.1);color:#d97706;border-color:rgba(217,119,6,0.25);">⚡ WARNING</span>
+          <span class="px-3 py-1.5 rounded-full text-xs font-bold tracking-wide font-syne border" style="background:rgba(220,38,38,0.1);color:#dc2626;border-color:rgba(220,38,38,0.25);animation:critFlash 1.6s ease-in-out infinite;">🔴 CRITICAL</span>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="glass rounded-[22px] p-7 transition-all duration-400 hover:-translate-y-2 hover:scale-[1.01] hover:shadow-[0_28px_64px_rgba(14,165,233,0.22)] reveal">
+        <div class="w-[50px] h-[50px] rounded-[15px] flex items-center justify-center text-[22px] mb-5 bg-violet-100/60">📊</div>
+        <div class="font-syne font-bold text-[17px] text-gray-900 mb-2.5">Interactive Rainfall Chart</div>
+        <div class="text-sm text-slate-500 leading-[1.7]">Animated Chart.js line graph of the latest 10 readings with gradient fills and smooth transitions.</div>
+        <div class="mt-5 h-[70px] rounded-[12px] bg-[#f0f7ff] border border-sky-200/30 overflow-hidden flex items-end gap-1.5 px-3.5 pt-2.5">
+          <div class="feat-bar flex-1 rounded-t-[3px] h-[40%]" style="background:linear-gradient(to top,#0ea5e9,rgba(14,165,233,0.3));animation:barPulse 2.2s ease-in-out infinite alternate;animation-delay:0s;"></div>
+          <div class="feat-bar flex-1 rounded-t-[3px] h-[60%]" style="background:linear-gradient(to top,#0ea5e9,rgba(14,165,233,0.3));animation:barPulse 2.2s ease-in-out infinite alternate;animation-delay:.1s;"></div>
+          <div class="feat-bar flex-1 rounded-t-[3px] h-[35%]" style="background:linear-gradient(to top,#0ea5e9,rgba(14,165,233,0.3));animation:barPulse 2.2s ease-in-out infinite alternate;animation-delay:.2s;"></div>
+          <div class="feat-bar flex-1 rounded-t-[3px] h-[85%]" style="background:linear-gradient(to top,#0ea5e9,rgba(14,165,233,0.3));animation:barPulse 2.2s ease-in-out infinite alternate;animation-delay:.3s;"></div>
+          <div class="feat-bar flex-1 rounded-t-[3px] h-[50%]" style="background:linear-gradient(to top,#0ea5e9,rgba(14,165,233,0.3));animation:barPulse 2.2s ease-in-out infinite alternate;animation-delay:.4s;"></div>
+          <div class="feat-bar flex-1 rounded-t-[3px] h-[72%]" style="background:linear-gradient(to top,#0ea5e9,rgba(14,165,233,0.3));animation:barPulse 2.2s ease-in-out infinite alternate;animation-delay:.5s;"></div>
+          <div class="feat-bar flex-1 rounded-t-[3px] h-[45%]" style="background:linear-gradient(to top,#0ea5e9,rgba(14,165,233,0.3));animation:barPulse 2.2s ease-in-out infinite alternate;animation-delay:.6s;"></div>
+          <div class="feat-bar flex-1 rounded-t-[3px] h-[90%]" style="background:linear-gradient(to top,#0ea5e9,rgba(14,165,233,0.3));animation:barPulse 2.2s ease-in-out infinite alternate;animation-delay:.7s;"></div>
+        </div>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="glass rounded-[22px] p-7 transition-all duration-400 hover:-translate-y-2 hover:scale-[1.01] hover:shadow-[0_28px_64px_rgba(14,165,233,0.22)] reveal">
+        <div class="w-[50px] h-[50px] rounded-[15px] flex items-center justify-center text-[22px] mb-5 bg-emerald-100/60">🗺️</div>
+        <div class="font-syne font-bold text-[17px] text-gray-900 mb-2.5">Live Leaflet Map</div>
+        <div class="text-sm text-slate-500 leading-[1.7]">Interactive map with color-coded markers for all stations plus NBRO official map integration.</div>
+      </div>
+
+      <!-- Card 5 -->
+      <div class="glass rounded-[22px] p-7 transition-all duration-400 hover:-translate-y-2 hover:scale-[1.01] hover:shadow-[0_28px_64px_rgba(14,165,233,0.22)] reveal">
+        <div class="w-[50px] h-[50px] rounded-[15px] flex items-center justify-center text-[22px] mb-5 bg-amber-100/60">📄</div>
+        <div class="font-syne font-bold text-[17px] text-gray-900 mb-2.5">CSV &amp; PDF Export</div>
+        <div class="text-sm text-slate-500 leading-[1.7]">One-click CSV or printable PDF with full risk color-coding, timestamps, and station data.</div>
+      </div>
+
+      <!-- Card 6 -->
+      <div class="glass rounded-[22px] p-7 transition-all duration-400 hover:-translate-y-2 hover:scale-[1.01] hover:shadow-[0_28px_64px_rgba(14,165,233,0.22)] reveal">
+        <div class="w-[50px] h-[50px] rounded-[15px] flex items-center justify-center text-[22px] mb-5 bg-sky-100/60">🔍</div>
+        <div class="font-syne font-bold text-[17px] text-gray-900 mb-2.5">Search, Filter &amp; Paginate</div>
+        <div class="text-sm text-slate-500 leading-[1.7]">Instant search by station name, filter by risk, paginated table — find any reading instantly.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" class="relative z-10 py-24 bg-[#e4f0fb]">
+  <div class="max-w-[1200px] mx-auto px-7">
+    <div class="section-tag inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[3px] uppercase text-sky-500 mb-4 reveal">Workflow</div>
+    <h2 class="font-syne font-extrabold tracking-[-1.5px] text-gray-900 leading-[1.05] mb-4 reveal" style="font-size:clamp(36px,5vw,56px);">How it <span class="grad-text">works</span></h2>
+    <p class="text-base text-slate-500 leading-[1.75] max-w-[520px] mb-16 reveal">Four simple steps from sensor to decision.</p>
+
+    <div class="steps-row grid grid-cols-2 lg:grid-cols-4 gap-10 relative">
+      <div class="step text-center px-5 reveal">
+        <div class="w-16 h-16 rounded-[18px] border-2 border-sky-300/60 flex items-center justify-center font-syne font-extrabold text-2xl text-sky-500 mx-auto mb-6 relative z-10 transition-all duration-400 hover:scale-110 hover:-rotate-3 hover:shadow-[0_12px_36px_rgba(14,165,233,0.35)] hover:border-sky-400" style="background:linear-gradient(135deg,rgba(255,255,255,0.95),rgba(255,255,255,0.7));box-shadow:0 4px 20px rgba(14,165,233,0.1);">01</div>
+        <div class="font-syne font-bold text-[15px] text-gray-900 mb-2">Enter Reading</div>
+        <div class="text-[13px] text-slate-500 leading-[1.65]">Select a station from 40+ options and input rainfall in mm via the data console.</div>
+      </div>
+      <div class="step text-center px-5 reveal" style="transition-delay:.1s;">
+        <div class="w-16 h-16 rounded-[18px] border-2 border-sky-300/60 flex items-center justify-center font-syne font-extrabold text-2xl text-sky-500 mx-auto mb-6 relative z-10 transition-all duration-400 hover:scale-110 hover:-rotate-3 hover:shadow-[0_12px_36px_rgba(14,165,233,0.35)] hover:border-sky-400" style="background:linear-gradient(135deg,rgba(255,255,255,0.95),rgba(255,255,255,0.7));box-shadow:0 4px 20px rgba(14,165,233,0.1);">02</div>
+        <div class="font-syne font-bold text-[15px] text-gray-900 mb-2">Auto Classify</div>
+        <div class="text-[13px] text-slate-500 leading-[1.65]">System instantly assigns SAFE, WARNING, or CRITICAL based on thresholds.</div>
+      </div>
+      <div class="step text-center px-5 reveal" style="transition-delay:.2s;">
+        <div class="w-16 h-16 rounded-[18px] border-2 border-sky-300/60 flex items-center justify-center font-syne font-extrabold text-2xl text-sky-500 mx-auto mb-6 relative z-10 transition-all duration-400 hover:scale-110 hover:-rotate-3 hover:shadow-[0_12px_36px_rgba(14,165,233,0.35)] hover:border-sky-400" style="background:linear-gradient(135deg,rgba(255,255,255,0.95),rgba(255,255,255,0.7));box-shadow:0 4px 20px rgba(14,165,233,0.1);">03</div>
+        <div class="font-syne font-bold text-[15px] text-gray-900 mb-2">Dashboard Updates</div>
+        <div class="text-[13px] text-slate-500 leading-[1.65]">Stats, chart, map, and table refresh instantly. Critical events trigger audio alerts.</div>
+      </div>
+      <div class="step text-center px-5 reveal" style="transition-delay:.3s;">
+        <div class="w-16 h-16 rounded-[18px] border-2 border-sky-300/60 flex items-center justify-center font-syne font-extrabold text-2xl text-sky-500 mx-auto mb-6 relative z-10 transition-all duration-400 hover:scale-110 hover:-rotate-3 hover:shadow-[0_12px_36px_rgba(14,165,233,0.35)] hover:border-sky-400" style="background:linear-gradient(135deg,rgba(255,255,255,0.95),rgba(255,255,255,0.7));box-shadow:0 4px 20px rgba(14,165,233,0.1);">04</div>
+        <div class="font-syne font-bold text-[15px] text-gray-900 mb-2">Export &amp; Report</div>
+        <div class="text-[13px] text-slate-500 leading-[1.65]">Download CSV or printable PDF with all records and risk information.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD PREVIEW -->
+<section id="preview" class="relative z-10 py-24">
+  <div class="max-w-[1200px] mx-auto px-7">
+    <div class="section-tag inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[3px] uppercase text-sky-500 mb-4 reveal">Live Preview</div>
+    <h2 class="font-syne font-extrabold tracking-[-1.5px] text-gray-900 leading-[1.05] mb-4 reveal" style="font-size:clamp(36px,5vw,56px);">Your control <span class="grad-text">center</span></h2>
+    <p class="text-base text-slate-500 leading-[1.75] max-w-[520px] mb-0 reveal">A real-time preview of the dashboard — data shown here is live from your Database .</p>
+
+    <!-- Browser frame -->
+    <div class="glass rounded-[24px] overflow-hidden mt-14 reveal" style="box-shadow:0 32px 80px rgba(14,165,233,0.15),0 8px 32px rgba(0,0,0,0.08);">
+      <!-- Browser bar -->
+      <div class="px-4 py-3 border-b border-sky-200/30 flex items-center gap-2.5" style="background:rgba(255,255,255,0.97);">
+        <div class="flex gap-1.5">
+          <div class="w-2.5 h-2.5 rounded-full bg-red-400"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-amber-400"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-green-400"></div>
+        </div>
+        <div class="flex-1 bg-[#f0f7ff] border border-sky-200/30 rounded-lg px-3.5 py-1.5 font-mono text-[11px] text-slate-400">🔒 <span class="text-sky-500 font-bold">rainwatch.app</span>/dashboard — Live Data</div>
+      </div>
+      <!-- Preview body -->
+      <div class="p-5" style="background:rgba(255,255,255,0.88);">
+        <!-- Preview header -->
+        <div class="flex items-center justify-between mb-3.5">
+          <span class="font-syne font-extrabold text-[15px] text-gray-900">🌧️ Rain<span class="text-sky-500">Watch</span> Pro</span>
+          <div class="flex gap-1.5">
+            <span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-widest font-mono border" style="color:#059669;background:rgba(5,150,105,0.07);border-color:rgba(5,150,105,0.3);">LIVE</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[9px] font-mono border border-sky-200/50 text-slate-400" id="previewClock">—</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[9px] font-mono border border-sky-200/50 text-slate-400">v1.2</span>
+          </div>
+        </div>
+        <!-- Mini stats -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3.5">
+          <div class="p-3 rounded-[12px] bg-[#f0f7ff] border border-sky-200/30">
+            <div class="text-[8px] uppercase tracking-[2px] text-slate-400 font-bold mb-1.5">Current Rain</div>
+            <div id="pvCurrent" class="font-syne font-extrabold text-xl tracking-tight leading-none text-sky-500">—</div>
+          </div>
+          <div class="p-3 rounded-[12px] bg-[#f0f7ff] border border-sky-200/30">
+            <div class="text-[8px] uppercase tracking-[2px] text-slate-400 font-bold mb-1.5">Risk Level</div>
+            <div id="pvRisk" class="font-syne font-extrabold text-xl tracking-tight leading-none text-emerald-600">—</div>
+          </div>
+          <div class="p-3 rounded-[12px] bg-[#f0f7ff] border border-sky-200/30">
+            <div class="text-[8px] uppercase tracking-[2px] text-slate-400 font-bold mb-1.5">Total Records</div>
+            <div id="pvRecords" class="font-syne font-extrabold text-xl tracking-tight leading-none text-violet-600">—</div>
+          </div>
+          <div class="p-3 rounded-[12px] bg-[#f0f7ff] border border-sky-200/30">
+            <div class="text-[8px] uppercase tracking-[2px] text-slate-400 font-bold mb-1.5">Total Rainfall</div>
+            <div id="pvTotal" class="font-syne font-extrabold text-xl tracking-tight leading-none text-amber-600">—</div>
+          </div>
+        </div>
+        <!-- Two panels -->
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.6fr] gap-3">
+          <div class="rounded-[12px] bg-[#f0f7ff] border border-sky-200/30 p-3">
+            <div class="panel-label inline-flex items-center gap-1.5 text-[8px] uppercase tracking-[2px] text-sky-500 font-bold mb-2.5">Trend (last 8)</div>
+            <div class="h-16">
+              <svg id="previewChartSvg" viewBox="0 0 200 64" preserveAspectRatio="none" class="w-full h-full">
+                <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.2"/><stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/></linearGradient></defs>
+                <path id="pvFill" fill="url(#pg)"/><path id="pvLine" fill="none" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <div class="rounded-[12px] bg-[#f0f7ff] border border-sky-200/30 p-3">
+            <div class="panel-label inline-flex items-center gap-1.5 text-[8px] uppercase tracking-[2px] text-sky-500 font-bold mb-2.5">Recent Stations</div>
+            <div class="flex flex-col gap-1" id="previewRows">
+              <div class="flex items-center justify-center text-slate-400 text-[10px] py-2">Loading...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-dots relative z-10 overflow-hidden text-center py-24 px-7" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);">
+  <div class="relative z-10">
+    <h2 class="font-syne font-extrabold tracking-[-2px] text-white mb-5 leading-[1.05]" style="font-size:clamp(40px,7vw,72px);">Ready to<br>monitor?</h2>
+    <p class="text-[17px] text-white/75 max-w-[480px] mx-auto mb-11 leading-[1.7]">Open the full Rain Watch Pro dashboard and start tracking rainfall across all stations in real time.</p>
+    <div class="flex gap-4 flex-wrap justify-center">
+      <a href="index.html" class="btn-shimmer inline-flex items-center gap-2 px-7 py-3.5 rounded-[14px] font-syne font-bold text-sm text-sky-500 bg-white no-underline transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(0,0,0,0.18)]" style="box-shadow:0 8px 32px rgba(0,0,0,0.12);">🌧️ Open Dashboard</a>
+      <a href="#features" class="btn-shimmer inline-flex items-center gap-2 px-7 py-3.5 rounded-[14px] font-syne font-bold text-sm text-white border-2 border-white/35 no-underline transition-all duration-300 hover:bg-white/20 hover:-translate-y-0.5" style="background:rgba(255,255,255,0.12);">Explore Features</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="relative z-10 border-t border-sky-200/30 py-9 px-7" style="background:rgba(255,255,255,0.7);">
+  <div class="max-w-[1200px] mx-auto flex items-center justify-between flex-wrap gap-4">
+    <div class="flex items-center gap-3">
+      <div class="logo-icon w-[34px] h-[34px] rounded-[10px] flex items-center justify-center text-[15px]">🌧️</div>
+      <span class="font-syne font-extrabold text-[17px] tracking-tight text-gray-900">Rain<span class="text-sky-500">Watch</span> Pro</span>
+    </div>
+    <div class="text-[13px] text-slate-500">Built by <span class="text-sky-500 font-semibold">Oshan Dissanayaka</span> · Smart Rainfall Monitoring System</div>
+    <div class="font-mono text-[11px] text-slate-400">© 2026 · v1.2</div>
+  </div>
+</footer>
+
+<!-- WHATSAPP FLOAT -->
+<div class="wa-float fixed bottom-7 right-7 z-50 flex flex-col items-end gap-2.5">
+  <div class="wa-tooltip bg-white text-gray-900 text-[13px] font-semibold px-4 py-2.5 rounded-[14px] border border-sky-200/30 shadow-[0_8px_28px_rgba(0,0,0,0.1)] whitespace-nowrap">📲 Share Rain Watch Pro</div>
+  <a href="https://wa.me/?text=🌧️%20*Rain%20Watch%20Pro*%20-%20Smart%20Rainfall%20Monitoring%20System%0A%0ATrack%20live%20rainfall%20data%20across%2040%2B%20stations%20in%20the%20Passara%20region%20in%20real%20time!%20%F0%9F%93%A1%0A%0AFeatures%3A%0A%E2%80%A2%20Real-time%20data%20every%2010s%0A%E2%80%A2%203-tier%20risk%20alerts%20(Safe%20%2F%20Warning%20%2F%20Critical)%0A%E2%80%A2%20Live%20map%20%2B%20charts%0A%E2%80%A2%20CSV%20%26%20PDF%20export%0A%0ABuilt%20by%20Oshan%20Dissanayaka%20%F0%9F%91%A8%E2%80%8D%F0%9F%92%BB"
+     target="_blank" rel="noopener" class="wa-btn w-[60px] h-[60px] rounded-[20px] flex items-center justify-center no-underline transition-transform duration-300 hover:scale-110 hover:-translate-y-1"
+     style="background:linear-gradient(135deg,#25D366,#128C7E);">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" class="w-[30px] h-[30px] fill-white">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+    </svg>
+  </a>
+</div>
+
+<!-- Rain canvas -->
+<canvas id="rainCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.07;"></canvas>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyezhqvzTzLaJUA4mMNKPiEKNqtoaCzJW6ZP48q7yptO_Avp1Or5dAzRavEwhmppMCv/exec";
+let records = [];
+let fetching = false;
+
+// CLOCK
+function tick() {
+  const t = new Date().toLocaleTimeString();
+  ['heroTime','previewClock'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent = t; });
+}
+setInterval(tick, 1000); tick();
+
+// RISK helpers
+function risk(v) { const n = parseFloat(v); if(isNaN(n)) return 'SAFE'; return n > 100 ? 'CRITICAL' : n > 50 ? 'WARNING' : 'SAFE'; }
+function riskCol(r) { return r==='CRITICAL'?'#dc2626':r==='WARNING'?'#d97706':'#059669'; }
+function lbClass(r) { return r==='CRITICAL'?'lb-crit':r==='WARNING'?'lb-warn':'lb-safe'; }
+function pbClass(r) { return r==='CRITICAL'?'pb-c':r==='WARNING'?'pb-w':'pb-s'; }
+
+const DOT_COLORS = ['#0ea5e9','#a78bfa','#059669','#d97706','#dc2626'];
+const BAR_GRADS = ['linear-gradient(90deg,#0ea5e9,#6366f1)','linear-gradient(90deg,#a78bfa,#0ea5e9)','linear-gradient(90deg,#059669,#0ea5e9)','linear-gradient(90deg,#d97706,#dc2626)'];
+
+// SVG chart
+function drawChart(lineEl, fillEl, vals, W, H) {
+  if(!vals||vals.length<2) return;
+  const max = Math.max(...vals,1);
+  const pts = vals.map((v,i) => [(i/(vals.length-1))*W, H-(v/max)*(H-8)-4]);
+  const d = pts.map((p,i) => (i===0?`M${p[0]},${p[1]}`:`L${p[0]},${p[1]}`)).join(' ');
+  lineEl.setAttribute('d',d);
+  fillEl.setAttribute('d',d+` L${W},${H} L0,${H} Z`);
+}
+
+// Badge HTML for lc-rows
+function lcBadgeStyle(r) {
+  if(r==='CRITICAL') return 'background:rgba(220,38,38,0.1);color:#dc2626;border:1px solid rgba(220,38,38,0.25);';
+  if(r==='WARNING') return 'background:rgba(217,119,6,0.1);color:#d97706;border:1px solid rgba(217,119,6,0.25);';
+  return 'background:rgba(5,150,105,0.1);color:#059669;border:1px solid rgba(5,150,105,0.25);';
+}
+
+function updateHeroCard() {
+  if(!records.length) return;
+  let total=0; records.forEach(r=>{ total+=parseFloat(r[1]||0); });
+  const last=records[records.length-1];
+  const rsk=last[2]||risk(last[1]);
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  set('hCurrent',last[1]+'mm');
+  const hRisk=document.getElementById('hRisk'); if(hRisk){ hRisk.textContent=rsk; hRisk.style.color=riskCol(rsk); }
+  set('hRecords',records.length);
+  set('hTotal',total.toFixed(0)+'mm');
+  const vals=records.slice(-10).map(r=>parseFloat(r[1]||0));
+  const sl=document.getElementById('heroLine'),sf=document.getElementById('heroFill');
+  if(sl&&sf) drawChart(sl,sf,vals,300,60);
+  const latest={}; records.forEach(r=>{ latest[r[0]]=r; });
+  const topRows=Object.values(latest).slice(-5);
+  const rowsEl=document.getElementById('heroRows');
+  if(rowsEl) {
+    rowsEl.innerHTML=topRows.map((r,i)=>`
+      <div class="flex items-center gap-2.5 px-3 py-2 rounded-[11px] text-sm" style="background:#f0f7ff;border:1px solid rgba(14,165,233,0.14);">
+        <div class="w-2 h-2 rounded-full flex-shrink-0" style="background:${DOT_COLORS[i%5]};box-shadow:0 0 5px ${DOT_COLORS[i%5]};"></div>
+        <span class="flex-1 font-semibold text-gray-900 text-xs">${r[0]}</span>
+        <span class="font-mono font-bold text-xs text-sky-500 min-w-[42px] text-right">${r[1]}mm</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-syne" style="${lcBadgeStyle(r[2]||risk(r[1]))}">${r[2]||risk(r[1])}</span>
+      </div>`).join('');
+  }
+}
+
+function updatePreview() {
+  if(!records.length) return;
+  let total=0; records.forEach(r=>{ total+=parseFloat(r[1]||0); });
+  const last=records[records.length-1];
+  const rsk=last[2]||risk(last[1]);
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  set('pvCurrent',last[1]+'mm');
+  const pvR=document.getElementById('pvRisk'); if(pvR){ pvR.textContent=rsk; pvR.style.color=riskCol(rsk); }
+  set('pvRecords',records.length);
+  set('pvTotal',total.toFixed(0)+'mm');
+  const vals=records.slice(-8).map(r=>parseFloat(r[1]||0));
+  const pl=document.getElementById('pvLine'),pf=document.getElementById('pvFill');
+  if(pl&&pf) drawChart(pl,pf,vals,200,64);
+  const latest={}; records.forEach(r=>{ latest[r[0]]=r; });
+  const top=Object.values(latest).slice(-5);
+  const pr=document.getElementById('previewRows');
+  if(pr) {
+    pr.innerHTML=top.map((r,i)=>`
+      <div class="flex items-center gap-1.5 py-1 border-b border-sky-100/50 text-[10px] last:border-0">
+        <div class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:${DOT_COLORS[i%5]};"></div>
+        <span class="flex-1 text-slate-500 font-medium">${r[0]}</span>
+        <span class="font-mono font-bold text-sky-500">${r[1]}mm</span>
+        <span class="px-1.5 py-0.5 rounded-full text-[8px] font-bold" style="${lcBadgeStyle(r[2]||risk(r[1]))}">${r[2]||risk(r[1])}</span>
+      </div>`).join('');
+  }
+}
+
+function updateFeatStations() {
+  if(!records.length) return;
+  const latest={}; records.forEach(r=>{ latest[r[0]]=r; });
+  const entries=Object.values(latest).slice(-4);
+  const maxV=Math.max(...entries.map(r=>parseFloat(r[1]||0)),1);
+  const el=document.getElementById('featStations');
+  if(el) {
+    el.innerHTML=entries.map((r,i)=>{
+      const pct=Math.round((parseFloat(r[1]||0)/maxV)*100);
+      return `<div class="flex items-center gap-2 text-xs">
+        <div class="w-[7px] h-[7px] rounded-full flex-shrink-0" style="background:${DOT_COLORS[i]};"></div>
+        <span class="flex-1 font-medium text-gray-800">${r[0]}</span>
+        <div class="flex-[2] h-[5px] rounded-[3px] overflow-hidden" style="background:rgba(14,165,233,0.1);"><div class="h-full rounded-[3px] transition-all duration-700" style="width:${pct}%;background:${BAR_GRADS[i]};"></div></div>
+        <span class="font-mono text-[11px] text-sky-500 font-bold min-w-[36px] text-right">${r[1]}mm</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+async function fetchData() {
+  if(fetching) return; fetching=true;
+  const icon=document.getElementById('refreshIcon');
+  const status=document.getElementById('refreshStatus');
+  if(icon){ icon.textContent='↻'; icon.className='spin-icon'; }
+  if(status) status.textContent='Refreshing...';
+  try {
+    const res=await fetch(SCRIPT_URL+'?t='+Date.now());
+    records=await res.json();
+    updateHeroCard(); updatePreview(); updateFeatStations();
+    if(status) status.textContent='Updated just now';
+  } catch(e) {
+    const lr=document.getElementById('loadingRow');
+    if(lr) lr.textContent='⚠️ Could not connect to live data';
+    if(status) status.textContent='Connection error';
+  } finally {
+    fetching=false;
+    if(icon){ icon.textContent='↻'; icon.className=''; }
+  }
+}
+fetchData();
+setInterval(fetchData,10000);
+
+// SCROLL REVEAL
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const delay=e.target.dataset.delay||0;
+      setTimeout(()=>{ e.target.classList.add('visible'); obs.unobserve(e.target); },delay);
+    }
+  });
+},{ threshold:0.08 });
+document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach((el,i)=>{
+  const parent=el.parentElement;
+  if(parent&&(parent.classList.contains('features-grid')||parent.classList.contains('steps-row'))){
+    const siblings=[...parent.children].filter(c=>c.classList.contains('reveal')||c.classList.contains('reveal-left')||c.classList.contains('reveal-right'));
+    el.dataset.delay=siblings.indexOf(el)*90;
+  }
+  obs.observe(el);
+});
+
+// RIPPLE
+document.querySelectorAll('.btn-shimmer').forEach(btn=>{
+  btn.addEventListener('click',function(e){
+    const circle=document.createElement('span');
+    const rect=this.getBoundingClientRect();
+    const size=Math.max(rect.width,rect.height)*2;
+    circle.style.cssText=`position:absolute;width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px;border-radius:50%;background:rgba(255,255,255,0.35);pointer-events:none;animation:ripple .6s ease-out forwards;`;
+    this.appendChild(circle);
+    setTimeout(()=>circle.remove(),650);
+  });
+});
+
+// ANIMATED COUNTER
+(function(){
+  const bandObs=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(!e.isIntersecting) return;
+      bandObs.unobserve(e.target);
+      e.target.querySelectorAll('.band-num').forEach(el=>{
+        const raw=el.textContent;
+        const num=parseFloat(raw.replace(/[^0-9.]/g,''));
+        const suffix=raw.replace(/[0-9.]/g,'');
+        if(isNaN(num)) return;
+        el.textContent='0'+suffix;
+        const duration=1200;
+        const step=t=>{
+          const progress=Math.min(t/duration,1);
+          const ease=1-Math.pow(1-progress,3);
+          el.textContent=(num<10?(ease*num).toFixed(0):Math.round(ease*num))+suffix;
+          if(progress<1) requestAnimationFrame(t2=>step(t2-t+t));
+        };
+        requestAnimationFrame(t=>step(t));
+      });
+    });
+  },{ threshold:0.3 });
+  const band=document.querySelector('.stats-grad');
+  if(band) bandObs.observe(band);
+})();
+
+// RAIN PARTICLES
+(function(){
+  const canvas=document.getElementById('rainCanvas');
+  const ctx=canvas.getContext('2d');
+  let drops=[];
+  function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+  resize(); window.addEventListener('resize',resize);
+  for(let i=0;i<55;i++) drops.push({ x:Math.random()*window.innerWidth, y:Math.random()*window.innerHeight, l:Math.random()*14+6, speed:Math.random()*1.8+0.7, opacity:Math.random()*0.5+0.2 });
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='#0ea5e9'; ctx.lineWidth=1;
+    drops.forEach(d=>{
+      ctx.globalAlpha=d.opacity; ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x-1,d.y+d.l); ctx.stroke();
+      d.y+=d.speed; if(d.y>canvas.height){ d.y=-d.l; d.x=Math.random()*canvas.width; }
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ============================================================
+// PROTECTION: Disable DevTools, right-click, view-source
+// ============================================================
+(function(){
+
+  // 1. Right-click disable
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); return false; });
+
+  // 2. Keyboard shortcuts block (F12, Ctrl+Shift+I/J/U/C, Ctrl+U)
+  document.addEventListener('keydown', function(e){
+    // F12
+    if(e.key === 'F12' || e.keyCode === 123){ e.preventDefault(); return false; }
+    // Ctrl+Shift+I / Ctrl+Shift+J / Ctrl+Shift+C
+    if(e.ctrlKey && e.shiftKey && (e.key==='I'||e.key==='i'||e.key==='J'||e.key==='j'||e.key==='C'||e.key==='c')){ e.preventDefault(); return false; }
+    // Ctrl+U (view source)
+    if(e.ctrlKey && (e.key==='U'||e.key==='u')){ e.preventDefault(); return false; }
+    // Ctrl+S (save)
+    if(e.ctrlKey && (e.key==='S'||e.key==='s')){ e.preventDefault(); return false; }
+    // Ctrl+A (select all)
+    if(e.ctrlKey && (e.key==='A'||e.key==='a')){ e.preventDefault(); return false; }
+  });
+
+  // 3. DevTools open detection via window size delta
+  const threshold = 160;
+  function detectDevTools(){
+    const widthDiff  = window.outerWidth  - window.innerWidth;
+    const heightDiff = window.outerHeight - window.innerHeight;
+    if(widthDiff > threshold || heightDiff > threshold){
+      document.body.innerHTML = `
+        <div style="
+          display:flex;flex-direction:column;align-items:center;justify-content:center;
+          min-height:100vh;background:#f0f7ff;font-family:'DM Sans',sans-serif;text-align:center;padding:2rem;">
+          <div style="font-size:56px;margin-bottom:1rem;">🚫</div>
+          <h1 style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#0f172a;margin-bottom:.75rem;">Access Restricted</h1>
+          <p style="color:#64748b;font-size:1rem;max-width:360px;line-height:1.7;">Developer tools are not allowed on this page. Please close DevTools and reload.</p>
+          <button onclick="location.reload()" style="margin-top:2rem;padding:12px 32px;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:white;border:none;border-radius:14px;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 6px 24px rgba(14,165,233,0.35);">Reload Page</button>
+        </div>`;
+    }
+  }
+  setInterval(detectDevTools, 1000);
+  window.addEventListener('resize', detectDevTools);
+
+  // 4. debugger trap (slows down devtools Sources panel)
+  setInterval(function(){ (function(){})['constructor']('debugger')(); }, 3000);
+
+  // 5. Disable text selection
+  document.addEventListener('selectstart', function(e){ e.preventDefault(); return false; });
+  document.addEventListener('dragstart',   function(e){ e.preventDefault(); return false; });
+
+})();
+</script>
+</body>
+</html>
